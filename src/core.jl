@@ -277,6 +277,12 @@ function psis!(logw::AbstractVecOrMat, reff=1; normalize::Bool=true, warn::Bool=
     S = length(logw)
     reff_val = first(reff)
     M = tail_length(reff_val, S)
+    if normalize && !isempty(logw)
+        # A large offset can round away both the smoothed tail and the log normalizer.
+        # Remove it before smoothing, even when there are too few draws for a fit.
+        offset = maximum(logw)
+        isfinite(offset) && (logw .-= offset)
+    end
     if M < 5
         warn &&
             @warn "$M tail draws is insufficient to fit the generalized Pareto distribution. Total number of draws should in general exceed 25."
@@ -395,7 +401,8 @@ function psis_tail!(logw, logμ)
     # to improve numerical stability, we first shift the log-weights to have a maximum of 0,
     # equivalent to scaling the weights to have a maximum of 1.
     μ_scaled = exp(logμ - logw_max)
-    w_scaled = (logw .= exp.(logw .- logw_max) .- μ_scaled)
+    # Keep the original log weights intact until the fit succeeds.
+    w_scaled = exp.(logw .- logw_max) .- μ_scaled
     tail_dist = fit_gpd(w_scaled; prior_adjusted=true, sorted=true)
     # undo the scaling
     k = pareto_shape(tail_dist)

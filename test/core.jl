@@ -95,6 +95,61 @@ using DimensionalData: Dimensions, DimArray
 end
 
 @testset "psis/psis!" begin
+    @testset "large common offsets" begin
+        # Each shift preserves every input difference exactly.
+        tied = vcat(zeros(70), fill(2.0, 30))
+        distinct = collect(0.0:0.125:12.375)
+        raw = psis(distinct; normalize=false)
+        @test raw.log_weights != distinct
+        @test psis(distinct .+ 100; normalize=false).log_weights ≈ raw.log_weights .+ 100
+        for (x, shift) in ((tied, 2.0^53), (distinct, 2.0^49))
+            ref = psis(x; normalize=false)
+            @test isfinite(ref.pareto_shape)
+            for c in (-shift, shift)
+                y = x .+ c
+                @test y .- c == x
+                r = psis(y)
+                @test y == x .+ c
+                @test r.pareto_shape ≈ ref.pareto_shape
+                @test sum(r.weights) ≈ 1
+                @test r.weights ≈ ref.weights
+                @test r.ess ≈ ref.ess
+            end
+        end
+        short = [0.0, 2.0, 2.0] .+ 2.0^53
+        @test psis(short; warn=false).weights ≈ softmax([0.0, 2.0, 2.0])
+        @test psis(short; normalize=false, warn=false).log_weights == short
+
+        # Pool chains within a parameter, keeping the two offsets separate.
+        grouped = reshape(hcat(tied .+ 2.0^53, distinct .- 2.0^49), 50, 2, 2)
+        r = psis!(grouped)
+        @test r.log_weights === grouped
+        @test vec(r.weights[:, :, 1]) ≈ softmax(tied)
+        @test vec(r.weights[:, :, 2]) ≈ raw.weights
+    end
+
+    @testset "failed fit preserves log ratios" begin
+        # Enough tail draws coincide with the cutoff for the GPD fit to fail.
+        x = vcat(zeros(90), ones(10))
+        for c in (-100.0, 0.0, 100.0)
+            y = (1.01 - 1) .* (x .+ c)
+            r = psis(y)
+            @test isnan(r.pareto_shape)
+            @test isnan(r.ess)
+            @test r.weights ≈ softmax(y)
+            @test r.weights ≈ reverse(psis(reverse(y)).weights)
+            @test r.weights[1] == r.weights[90]
+            buf = copy(y)
+            raw = psis!(buf; normalize=false)
+            @test isnan(raw.pareto_shape)
+            @test raw.log_weights === buf
+            @test buf == y
+        end
+        # Reconstructing the log weights from exponentiated values would lose these.
+        extreme = vcat(fill(-1000.0, 90), zeros(10))
+        @test psis(extreme; normalize=false).log_weights == extreme
+    end
+
     @testset "importance sampling tests" begin
         target = Exponential(1)
         x_target = 1  # 𝔼[x] with x ~ Exponential(1)
