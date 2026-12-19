@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "problems": [
+    {
+      "id": "normalized-weights",
+      "title": "Keep normalized weights independent of a common offset",
+      "summary": "A large constant added to all log ratios changed the normalized weights, and they no longer summed to one. After a failed tail fit the tail held values on the wrong scale. The fork removes the common offset first and keeps the original weights if the fit fails.",
+      "role": "fix",
+      "upstream_refs": [
+        {
+          "url": "https://github.com/arviz-devs/PSIS.jl/issues/110",
+          "relation": "reports"
+        },
+        {
+          "url": "https://github.com/arviz-devs/PSIS.jl/issues/107",
+          "relation": "related"
+        },
+        {
+          "url": "https://github.com/arviz-devs/PSIS.jl/pull/108",
+          "relation": "related"
+        }
+      ],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "1ba0fb65c01edf00c06891bfb4e23abaad135bc0"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "1ba0fb65c01edf00c06891bfb4e23abaad135bc0",
+          "tests": [
+            "test/utils.jl",
+            "test/generalized_pareto.jl",
+            "test/core.jl",
+            "test/ess.jl"
+          ],
+          "result": "passed",
+          "detail": "425 checks passed. The plotting tests were outside this run. Tested with a patched Julia 1.10.12 build.",
+          "julia": "1.10.12"
+        }
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-19T21:36:46Z",
+  "line": {
+    "repo": "nsiccha/PSIS.jl",
+    "ref": "dogfood",
+    "sha": "1ba0fb65c01edf00c06891bfb4e23abaad135bc0"
+  },
+  "upstream": {
+    "repo": "arviz-devs/PSIS.jl",
+    "ref": "main",
+    "sha": "432b3a1b0b36613e071cda3ac6aeaf4405e00517"
+  }
+}
